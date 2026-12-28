@@ -12,10 +12,7 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      "/auth": { target: BACKEND_HTTP, changeOrigin: true },
-      "/guests": { target: BACKEND_HTTP, changeOrigin: true },
-      "/channels": { target: BACKEND_HTTP, changeOrigin: true },
-      "/workspace": { target: BACKEND_HTTP, changeOrigin: true },
+      "/api": { target: BACKEND_HTTP, changeOrigin: true },
       "/ws": { target: BACKEND_WS, ws: true, changeOrigin: true },
     },
   },

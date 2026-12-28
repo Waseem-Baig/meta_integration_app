@@ -49,10 +49,11 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 app.use(rawBodyMiddleware);
 app.use(healthRouter);
-app.use(authRouter);
-app.use(channelsRouter);
 app.use(metaWebhookRouter);
-app.use(messageRouter);
+app.use("/api", healthRouter);
+app.use("/api", authRouter);
+app.use("/api", channelsRouter);
+app.use("/api", messageRouter);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   console.error(err);

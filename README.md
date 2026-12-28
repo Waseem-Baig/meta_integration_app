@@ -30,9 +30,9 @@ A full-stack, real-time, multi-tenant guest messaging platform that unifies **In
                         │     AWS CloudFront (HTTPS / TLS)         │
                         └─────────────┬────────────────┬───────────┘
                                       │                │
-                    Default (*)       │                │  /auth/*, /guests*,
-                    Static Assets     │                │  /channels*, /webhooks/*,
-                                      ▼                │  /health, /ws
+                    Default (*)       │                │  /api/*, /webhooks/*,
+                    Static Assets     │                │  /ws
+                                      ▼                │
                         ┌──────────────────────┐       ▼
                         │   Private S3 Bucket  │  ┌──────────────────────────────┐
                         │   (React + Vite SPA) │  │  EC2 + Docker (Express + WS) │
@@ -167,14 +167,14 @@ In **Meta Developers → Your App → Instagram → API setup with Instagram log
 - Copy **Instagram App ID** → `META_INSTAGRAM_APP_ID`
 - Copy **Instagram App Secret** → `META_INSTAGRAM_APP_SECRET`
 - Add **OAuth Redirect URIs**:
-  - Local: `https://localhost:5173/channels/instagram/callback`
-  - Production: `https://<your-domain>/channels/instagram/callback`
+  - Local: `https://localhost:5173/api/channels/instagram/callback`
+  - Production: `https://<your-domain>/api/channels/instagram/callback`
 - *(Development mode)* Add your Instagram Professional account under **App Roles → Instagram Testers** and accept the invite in the Instagram app.
 
 ### 3. Facebook Page Login
 In **Meta Developers → Your App → Facebook Login → Settings → Valid OAuth Redirect URIs**:
-- Local: `https://localhost:5173/channels/facebook/callback`
-- Production: `https://<your-domain>/channels/facebook/callback`
+- Local: `https://localhost:5173/api/channels/facebook/callback`
+- Production: `https://<your-domain>/api/channels/facebook/callback`
 
 ---
 
@@ -183,37 +183,37 @@ In **Meta Developers → Your App → Facebook Login → Settings → Valid OAut
 ### Auth
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `POST` | `/auth/register` | Public | Create user + workspace (`OWNER`), set `HttpOnly` cookie |
-| `POST` | `/auth/login` | Public | Verify credentials, set `HttpOnly` cookie |
-| `POST` | `/auth/logout` | Optional | Clear cookie; pass `{ "allDevices": true }` to bump `tokenVersion` |
-| `GET` | `/auth/me` | `requireAuth` | Return active user, workspace, role, and memberships |
+| `POST` | `/api/auth/register` | Public | Create user + workspace (`OWNER`), set `HttpOnly` cookie |
+| `POST` | `/api/auth/login` | Public | Verify credentials, set `HttpOnly` cookie |
+| `POST` | `/api/auth/logout` | Optional | Clear cookie; pass `{ "allDevices": true }` to bump `tokenVersion` |
+| `GET` | `/api/auth/me` | `requireAuth` | Return active user, workspace, role, and memberships |
 
 ### Channels & Meta OAuth
 | Method | Endpoint | Auth / Role | Description |
 |---|---|---|---|
-| `GET` | `/channels` | `requireAuth` | List workspace's connected IG/FB channels (never exposes tokens) |
-| `POST` | `/channels/instagram/connect-url` | `OWNER`, `ADMIN` | Generate encrypted state & Instagram OAuth URL |
-| `GET` | `/channels/instagram/callback` | OAuth State + Cookie | Exchange IG code → 60-day token, encrypt & save `ChannelAccount` |
-| `POST` | `/channels/facebook/connect-url` | `OWNER`, `ADMIN` | Generate encrypted state & Facebook OAuth URL |
-| `GET` | `/channels/facebook/callback` | OAuth State + Cookie | Store encrypted temporary user token cookie & redirect to Page Picker |
-| `GET` | `/channels/facebook/pending-pages` | `OWNER`, `ADMIN` | Return selectable Facebook Pages (IDs & names only) |
-| `POST` | `/channels/facebook/connect-pages` | `OWNER`, `ADMIN` | Subscribe & save only user-selected Facebook Pages |
-| `DELETE` | `/channels/:id` | `OWNER`, `ADMIN` | Disconnect & delete a workspace channel |
+| `GET` | `/api/channels` | `requireAuth` | List workspace's connected IG/FB channels (never exposes tokens) |
+| `POST` | `/api/channels/instagram/connect-url` | `OWNER`, `ADMIN` | Generate encrypted state & Instagram OAuth URL |
+| `GET` | `/api/channels/instagram/callback` | OAuth State + Cookie | Exchange IG code → 60-day token, encrypt & save `ChannelAccount` |
+| `POST` | `/api/channels/facebook/connect-url` | `OWNER`, `ADMIN` | Generate encrypted state & Facebook OAuth URL |
+| `GET` | `/api/channels/facebook/callback` | OAuth State + Cookie | Store encrypted temporary user token cookie & redirect to Page Picker |
+| `GET` | `/api/channels/facebook/pending-pages` | `OWNER`, `ADMIN` | Return selectable Facebook Pages (IDs & names only) |
+| `POST` | `/api/channels/facebook/connect-pages` | `OWNER`, `ADMIN` | Subscribe & save only user-selected Facebook Pages |
+| `DELETE` | `/api/channels/:id` | `OWNER`, `ADMIN` | Disconnect & delete a workspace channel |
 
 ### Inbox & Guests
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
-| `GET` | `/guests` | `requireAuth` | List canonical guests in the current workspace |
-| `GET` | `/guests/:id/messages` | `requireAuth` | Fetch guest profile, channel reply-windows, and unified timeline |
-| `POST` | `/guests/:id/messages` | `requireAuth` | Send reply via workspace's decrypted IG/FB channel token |
-| `PATCH` | `/guests/:id` | `requireAuth` | Update guest name, email, phone (marks guest as Known) |
-| `POST` | `/guests/:id/merge` | `requireAuth` | Merge duplicate guest identities within the same workspace |
+| `GET` | `/api/guests` | `requireAuth` | List canonical guests in the current workspace |
+| `GET` | `/api/guests/:id/messages` | `requireAuth` | Fetch guest profile, channel reply-windows, and unified timeline |
+| `POST` | `/api/guests/:id/messages` | `requireAuth` | Send reply via workspace's decrypted IG/FB channel token |
+| `PATCH` | `/api/guests/:id` | `requireAuth` | Update guest name, email, phone (marks guest as Known) |
+| `POST` | `/api/guests/:id/merge` | `requireAuth` | Merge duplicate guest identities within the same workspace |
 
 ### Webhooks, Health & Realtime
 | Method | Endpoint | Auth | Description |
 |---|---|---|---|
 | `GET` / `POST` | `/webhooks/meta` | Meta Verify Token / HMAC-SHA256 | Meta webhook challenge & multi-tenant DM ingestion |
-| `GET` | `/health` | Public | Container health check (`{ "ok": true }`) |
+| `GET` | `/api/health` | Public | Container health check (`{ "ok": true }`; also mounted at `/health`) |
 | `WS` | `/ws` | `HttpOnly` Cookie on Upgrade | Workspace-isolated live inbox events (`message:new`, `guest:updated`, `guest:merged`) |
 
 ---
@@ -229,7 +229,7 @@ In **Meta Developers → Your App → Facebook Login → Settings → Valid OAut
      ```
 2. **Frontend (Private S3 + CloudFront OAC — Same Domain):**
    - Run `cd frontend && npm run build` and sync `frontend/dist/` to a private S3 bucket.
-   - Route `/webhooks/*`, `/auth/*`, `/channels*`, `/guests*`, `/ws`, and `/health` to the EC2 origin (`CachingDisabled`, `AllViewer`) and `Default (*)` to S3 (`CachingOptimized`, Default root object: `index.html`).
+   - Route `/webhooks/*`, `/api/*`, and `/ws` to the EC2 origin (`CachingDisabled`, `AllViewer`) and `Default (*)` to S3 (`CachingOptimized`, `CORS-S3Origin`, Default root object: `index.html`).
 
 ---
 

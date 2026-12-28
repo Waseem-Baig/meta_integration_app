@@ -37,7 +37,7 @@ export function getOAuthCallbackBaseUrl(): string {
 
 export function buildInstagramAuthUrl(state: string): string {
   const clientId = requireEnv("META_INSTAGRAM_APP_ID");
-  const redirectUri = `${getOAuthCallbackBaseUrl()}/channels/instagram/callback`;
+  const redirectUri = `${getOAuthCallbackBaseUrl()}/api/channels/instagram/callback`;
 
   const params = new URLSearchParams({
     client_id: clientId,
@@ -55,7 +55,7 @@ export async function exchangeInstagramCode(
 ): Promise<ConnectedInstagramAccount> {
   const clientId = requireEnv("META_INSTAGRAM_APP_ID");
   const clientSecret = requireEnv("META_INSTAGRAM_APP_SECRET");
-  const redirectUri = `${getOAuthCallbackBaseUrl()}/channels/instagram/callback`;
+  const redirectUri = `${getOAuthCallbackBaseUrl()}/api/channels/instagram/callback`;
 
   // Step 1: Exchange authorization code for short-lived IG user token (~1 hour)
   const form = new URLSearchParams({
@@ -169,7 +169,7 @@ export async function exchangeInstagramCode(
 
 export function buildFacebookAuthUrl(state: string): string {
   const clientId = requireEnv("META_APP_ID");
-  const redirectUri = `${getOAuthCallbackBaseUrl()}/channels/facebook/callback`;
+  const redirectUri = `${getOAuthCallbackBaseUrl()}/api/channels/facebook/callback`;
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirectUri,
@@ -185,7 +185,7 @@ export async function exchangeFacebookCodeForUserToken(
 ): Promise<string> {
   const clientId = requireEnv("META_APP_ID");
   const clientSecret = requireEnv("META_APP_SECRET");
-  const redirectUri = `${getOAuthCallbackBaseUrl()}/channels/facebook/callback`;
+  const redirectUri = `${getOAuthCallbackBaseUrl()}/api/channels/facebook/callback`;
 
   // Step 1: Exchange code for short-lived Facebook User Access Token
   const shortParams = new URLSearchParams({
