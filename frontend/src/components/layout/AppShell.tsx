@@ -13,7 +13,7 @@ import {
 import { useTheme } from "../../hooks/useTheme";
 import type { AuthSession } from "../../types/auth";
 
-export type AppTab = "inbox" | "channels";
+export type AppTab = "inbox" | "channels" | "guests" | "help" | "settings";
 
 interface AppShellProps {
   activeTab: AppTab;
@@ -133,18 +133,30 @@ export function AppShell({
             <MessageSquare className="h-4.75 w-4.75" strokeWidth={1.85} />
           </RailItem>
 
-          <RailItem label="Guests">
+          <RailItem
+            label="Guests"
+            active={activeTab === "guests"}
+            onClick={() => onSelectTab("guests")}
+          >
             <Users className="h-4.75 w-4.75" strokeWidth={1.85} />
           </RailItem>
         </nav>
 
         {/* Bottom utility stack */}
         <div className="flex flex-col items-center gap-1.5 border-t border-slate-200/70 py-3 dark:border-slate-800">
-          <RailItem label="Help & Docs">
+          <RailItem
+            label="Help & Docs"
+            active={activeTab === "help"}
+            onClick={() => onSelectTab("help")}
+          >
             <HelpCircle className="h-4.75 w-4.75" strokeWidth={1.85} />
           </RailItem>
 
-          <RailItem label="Settings">
+          <RailItem
+            label="Settings"
+            active={activeTab === "settings"}
+            onClick={() => onSelectTab("settings")}
+          >
             <Settings className="h-4.75 w-4.75" strokeWidth={1.85} />
           </RailItem>
         </div>
@@ -233,6 +245,39 @@ export function AppShell({
         <main className="relative flex min-h-0 flex-1 overflow-hidden">
           {children}
         </main>
+
+        {/* Mobile bottom navigation bar (< md) */}
+        <nav
+          aria-label="Mobile navigation"
+          className="grid shrink-0 grid-cols-5 border-t border-slate-200/90 bg-white/95 px-1 py-1.5 md:hidden dark:border-slate-800 dark:bg-slate-900/95"
+        >
+          {(
+            [
+              { id: "inbox", label: "Inbox", icon: Inbox },
+              { id: "channels", label: "Channels", icon: MessageSquare },
+              { id: "guests", label: "Guests", icon: Users },
+              { id: "settings", label: "Settings", icon: Settings },
+              { id: "help", label: "Help", icon: HelpCircle },
+            ] as const
+          ).map(({ id, label, icon: Icon }) => {
+            const active = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => onSelectTab(id)}
+                className={`flex flex-col items-center justify-center gap-0.5 rounded-lg py-1 text-[10px] font-semibold transition ${
+                  active
+                    ? "text-blue-600 dark:text-blue-400"
+                    : "text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
+                }`}
+              >
+                <Icon className="h-4.5 w-4.5" strokeWidth={active ? 2.2 : 1.85} />
+                <span>{label}</span>
+              </button>
+            );
+          })}
+        </nav>
       </div>
     </div>
   );

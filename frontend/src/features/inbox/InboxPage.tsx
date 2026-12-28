@@ -14,10 +14,14 @@ import { GuestProfilePanel } from "./components/GuestProfilePanel";
 import { useInboxRealtime } from "./hooks/useInboxRealtime";
 import type { AuthSession } from "../../types/auth";
 import { ChannelsPanel } from "../channels/ChannelsPanel";
+import { GuestsPanel } from "../guests/GuestsPanel";
+import { SettingsPanel } from "../settings/SettingsPanel";
+import { HelpPanel } from "../help/HelpPanel";
 
 interface InboxPageProps {
   session: AuthSession;
   onLogout: () => void;
+  onLogoutAllDevices: () => void;
   isLoggingOut: boolean;
 }
 
@@ -27,7 +31,12 @@ function getErrorMessage(error: unknown): string | null {
   return "Something went wrong.";
 }
 
-export function InboxPage({ session, onLogout, isLoggingOut }: InboxPageProps) {
+export function InboxPage({
+  session,
+  onLogout,
+  onLogoutAllDevices,
+  isLoggingOut,
+}: InboxPageProps) {
   const { isConnected } = useInboxRealtime();
   const [selectedGuestId, setSelectedGuestId] = useState<string | null>(null);
   // Mobile (< md): show one panel at a time. Desktop always shows both.
@@ -37,7 +46,15 @@ export function InboxPage({ session, onLogout, isLoggingOut }: InboxPageProps) {
 
   const [activeTab, setActiveTab] = useState<AppTab>(() => {
     const tab = new URLSearchParams(window.location.search).get("tab");
-    return tab === "channels" ? "channels" : "inbox";
+    if (
+      tab === "channels" ||
+      tab === "guests" ||
+      tab === "help" ||
+      tab === "settings"
+    ) {
+      return tab;
+    }
+    return "inbox";
   });
 
   const guestQuery = useGuestsQuery();
@@ -99,6 +116,36 @@ export function InboxPage({ session, onLogout, isLoggingOut }: InboxPageProps) {
     >
       {activeTab === "channels" ? (
         <ChannelsPanel session={session} />
+      ) : activeTab === "guests" ? (
+        <GuestsPanel
+          guests={guests}
+          isPending={guestQuery.isPending}
+          isFetching={guestQuery.isFetching}
+          errorMessage={getErrorMessage(guestQuery.error)}
+          onRefresh={() => void guestQuery.refetch()}
+          onOpenChat={(guestId) => {
+            setSelectedGuestId(guestId);
+            setMobileView("chat");
+            setActiveTab("inbox");
+          }}
+          onSaveProfile={async (guestId, payload) => {
+            await saveProfile.mutateAsync({ guestId, payload });
+          }}
+          isSavingProfile={saveProfile.isPending}
+        />
+      ) : activeTab === "settings" ? (
+        <SettingsPanel
+          session={session}
+          onLogoutAllDevices={onLogoutAllDevices}
+          isLoggingOut={isLoggingOut}
+        />
+      ) : activeTab === "help" ? (
+        <HelpPanel
+          session={session}
+          isConnected={isConnected}
+          totalGuests={guests.length}
+          onGoToChannels={() => setActiveTab("channels")}
+        />
       ) : (
         <>
           <GuestListPanel

@@ -13,6 +13,7 @@ import { messageRouter } from "./routes/messages";
 import { attachWebSocketServer } from "./realtime/ws-hub";
 import { prisma } from "./db/prisma";
 import { channelsRouter } from "./routes/channels";
+import { workspaceRouter } from "./routes/workspace";
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
@@ -53,6 +54,7 @@ app.use(metaWebhookRouter);
 app.use("/api", healthRouter);
 app.use("/api", authRouter);
 app.use("/api", channelsRouter);
+app.use("/api", workspaceRouter);
 app.use("/api", messageRouter);
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

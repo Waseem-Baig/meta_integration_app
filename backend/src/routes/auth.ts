@@ -245,3 +245,68 @@ authRouter.get(
     }
   },
 );
+
+// POST /auth/change-password
+authRouter.post(
+  "/auth/change-password",
+  requireAuth,
+  async (req: Request, res: Response, next) => {
+    try {
+      const auth = req.auth!;
+      const currentPassword =
+        typeof req.body?.currentPassword === "string"
+          ? req.body.currentPassword
+          : "";
+      const newPassword =
+        typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+
+      if (!currentPassword || newPassword.length < 8) {
+        res.status(400).json({
+          error:
+            "Provide your current password and a new password of at least 8 characters.",
+        });
+        return;
+      }
+
+      if (currentPassword === newPassword) {
+        res.status(400).json({
+          error: "New password must be different from your current password.",
+        });
+        return;
+      }
+
+      const user = await prisma.user.findUnique({
+        where: { id: auth.userId },
+        select: { id: true, passwordHash: true, tokenVersion: true },
+      });
+
+      if (!user || !(await verifyPassword(currentPassword, user.passwordHash))) {
+        res.status(401).json({ error: "Current password is incorrect." });
+        return;
+      }
+
+      const nextHash = await hashPassword(newPassword);
+      const updated = await prisma.user.update({
+        where: { id: user.id },
+        data: {
+          passwordHash: nextHash,
+          tokenVersion: { increment: 1 },
+        },
+        select: { tokenVersion: true },
+      });
+
+      // Re-issue fresh session cookie for this device; other devices are logged out
+      const token = createSessionToken({
+        userId: auth.userId,
+        workspaceId: auth.workspaceId,
+        role: auth.role,
+        tokenVersion: updated.tokenVersion,
+      });
+      setSessionCookie(res, token, req);
+
+      res.json({ ok: true });
+    } catch (err) {
+      next(err);
+    }
+  },
+);

@@ -47,6 +47,7 @@ export default function App() {
     <InboxPage
       session={session}
       onLogout={() => void logout(false)}
+      onLogoutAllDevices={() => void logout(true)}
       isLoggingOut={isLoggingOut}
     />
   );
