@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Channel {
+  instagram
+  facebook
+  whatsapp
+}
+
+enum Direction {
+  inbound
+  outbound
+}
+
+enum WorkspaceRole {
+  OWNER
+  ADMIN
+  AGENT
+}
+
+enum ChannelAccountStatus {
+  CONNECTED
+  DISCONNECTED
+  TOKEN_EXPIRED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  memberships       WorkspaceMember[]
+  connectedChannels ChannelAccount[]  @relation("ChannelConnectedBy")
+}
+
+model Workspace {
+  id        String   @id @default(uuid())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members         WorkspaceMember[]
+  guests          Guest[]
+  channelAccounts ChannelAccount[]
+}
+
+model WorkspaceMember {
+  id          String        @id @default(uuid())
+  workspaceId String
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        WorkspaceRole @default(AGENT)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
+  @@index([workspaceId])
+}
+
+model ChannelAccount {
+  id                   String               @id @default(uuid())
+  workspaceId          String
+  workspace            Workspace            @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  channel              Channel
+  externalAccountId    String
+  displayName          String?
+  username             String?
+  accessTokenEncrypted String
+  tokenExpiresAt       DateTime?
+  status               ChannelAccountStatus @default(CONNECTED)
+  connectedByUserId    String?
+  connectedBy          User?                @relation("ChannelConnectedBy", fields: [connectedByUserId], references: [id], onDelete: SetNull)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  @@unique([channel, externalAccountId])
+  @@index([workspaceId, channel])
+  @@index([workspaceId, status])
+}
+
+model Guest {
+  id            String          @id @default(uuid())
+  workspaceId   String?
+  workspace     Workspace?      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  isKnown       Boolean         @default(false)
+  name          String?
+  email         String?
+  phone         String?
+  mergedIntoId  String?
+  mergedInto    Guest?          @relation("GuestMergeHistory", fields: [mergedIntoId], references: [id])
+  mergedSources Guest[]         @relation("GuestMergeHistory")
+  lastMessageAt DateTime        @default(now())
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  identities    GuestIdentity[]
+
+  @@index([workspaceId, mergedIntoId, lastMessageAt(sort: Desc)])
+}
+
+model GuestIdentity {
+  id           String        @id @default(uuid())
+  guestId      String
+  guest        Guest         @relation(fields: [guestId], references: [id])
+  channel      Channel
+  externalId   String
+  accountId    String
+  createdAt    DateTime      @default(now())
+  conversation Conversation?
+
+  @@unique([channel, externalId, accountId])
+  @@index([guestId])
+}
+
+model Conversation {
+  id            String        @id @default(uuid())
+  identityId    String        @unique
+  identity      GuestIdentity @relation(fields: [identityId], references: [id], onDelete: Cascade)
+  lastInboundAt DateTime?
+  lastMessageAt DateTime      @default(now())
+  createdAt     DateTime      @default(now())
+  messages      Message[]
+}
+
+model Message {
+  id                String       @id @default(uuid())
+  conversationId    String
+  conversation      Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  channel           Channel
+  direction         Direction
+  externalMessageId String       @unique
+  text              String
+  createdAt         DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
+}
